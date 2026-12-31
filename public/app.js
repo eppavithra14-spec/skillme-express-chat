@@ -1,22 +1,44 @@
-
-// Connect to Socket.IO server
 const socket = io();
 
 // Get HTML elements
 const messagesDiv = document.getElementById("messages");
 const messageForm = document.getElementById("messageForm");
 const textInput = document.getElementById("text");
+const roomSelect = document.getElementById("roomSelect");
+const currentRoom = document.getElementById("currentRoom");
+const errorMessage = document.getElementById("errorMessage");
 
-// Ask user for nickname
+// Ask for nickname
 const enteredName = prompt("Enter your nickname:");
 
 const nickname =
     enteredName && enteredName.trim()
-        ? enteredName.trim()
+        ? enteredName.trim().slice(0, 30)
         : "Guest";
 
-// Join chat
+let activeRoom = "";
+
+// Register nickname
 socket.emit("join", nickname);
+
+// Join or switch rooms
+function joinRoom(room) {
+    activeRoom = room;
+    currentRoom.textContent = `Current Room: ${room}`;
+
+    messagesDiv.innerHTML = "";
+    errorMessage.textContent = "";
+
+    socket.emit("join room", room);
+}
+
+// Join default room
+joinRoom(roomSelect.value);
+
+// Handle room switching
+roomSelect.addEventListener("change", () => {
+    joinRoom(roomSelect.value);
+});
 
 // Display a chat message
 function displayMessage(message) {
@@ -36,34 +58,33 @@ function displayMessage(message) {
 
     const timeElement = document.createElement("small");
     timeElement.textContent = new Date(
-        message.time
+        message.created_at
     ).toLocaleTimeString();
 
-    messageElement.appendChild(nameElement);
-    messageElement.appendChild(textElement);
-    messageElement.appendChild(timeElement);
+    messageElement.append(
+        nameElement,
+        textElement,
+        timeElement
+    );
 
     messagesDiv.appendChild(messageElement);
-
-    // Automatically scroll to latest message
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
 }
 
 // Receive previous messages
 socket.on("history", (messages) => {
     messagesDiv.innerHTML = "";
-
-    messages.forEach((message) => {
-        displayMessage(message);
-    });
+    messages.forEach(displayMessage);
 });
 
-// Receive new chat messages
+// Receive new messages
 socket.on("chat message", (message) => {
-    displayMessage(message);
+    if (message.room === activeRoom) {
+        displayMessage(message);
+    }
 });
 
-// Receive join and leave notifications
+// Receive system notifications
 socket.on("system message", (notice) => {
     const noticeElement = document.createElement("p");
 
@@ -71,19 +92,23 @@ socket.on("system message", (notice) => {
     noticeElement.textContent = notice;
 
     messagesDiv.appendChild(noticeElement);
-
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
 });
 
-// Send a message
+// Receive validation errors from server
+socket.on("error message", (error) => {
+    errorMessage.textContent = error;
+
+    setTimeout(() => {
+        errorMessage.textContent = "";
+    }, 4000);
+});
+
+// Send messages - server performs validation
 messageForm.addEventListener("submit", (event) => {
     event.preventDefault();
 
-    const message = textInput.value.trim();
-
-    if (!message) {
-        return;
-    }
+    const message = textInput.value;
 
     socket.emit("chat message", message);
 

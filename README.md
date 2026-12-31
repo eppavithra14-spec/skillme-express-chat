@@ -1,87 +1,71 @@
+# SkillMe Chat
 
-# SkillMe Chat – Real-Time Messaging Application
-
-A real-time chat application built using Node.js, Express.js and Socket.IO as part of my SkillMe Backend Engineer Internship.
+A real-time chat application built using Node.js, Express, Socket.IO, and SQLite.
 
 ## Features
 
-- Real-time messaging without page refresh.
-- Nickname support for users.
-- Instant message broadcasting to all connected users.
-- Join and leave notifications.
-- Previous message history for newly connected users.
-- Chat bubbles with separate alignment for own and other users' messages.
-- Input validation to prevent empty messages.
+- Real-time messaging using Socket.IO
+- Multiple chat rooms: General, Study, and Random
+- Nickname-based user identification
+- Room switching
+- Separate message history for each room
+- SQLite database for persistent message storage
+- Displays the latest 50 messages when joining a room
+- Server-side message validation
+- Handles invalid messages and database errors
 
 ## Technologies Used
 
 - Node.js
 - Express.js
 - Socket.IO
+- SQLite
+- better-sqlite3
 - HTML
 - CSS
 - JavaScript
 
 ## Installation
 
-Clone the repository:
+1. Clone the repository:
 
-```bash
-git clone https://github.com/eppavithra14-spec/skillme-express-chat.git
-```
+   git clone https://github.com/eppavithra14-spec/skillme-express-chat.git
 
-Move into the project folder:
+2. Open the project folder:
 
-```bash
-cd skillme-chat
-```
+   cd skillme-express-chat
 
-Install dependencies:
+3. Install dependencies:
 
-```bash
-npm install
-```
+   npm install
 
-Start the server:
+4. Start the server:
 
-```bash
-node server.js
-```
+   node server.js
 
-Open the application:
+5. Open in your browser:
 
-```text
-http://localhost:3000
-```
+   http://localhost:3000
 
-## Socket.IO Events
+## Database
 
-| Event | Purpose |
-|---|---|
-| connection | Handles new connections |
-| join | Registers the user's nickname |
-| history | Sends previous messages |
-| chat message | Sends and broadcasts messages |
-| system message | Displays join and leave notices |
-| disconnect | Handles user disconnection |
+The application automatically creates a SQLite database named `chat.db` and a `messages` table.
 
-## Storage
+Messages are stored with:
+- ID
+- Room
+- Username
+- Message text
+- Creation timestamp
 
-Messages are stored in an in-memory array. They remain available while the server is running and are cleared when the server restarts.
+The database file is excluded from Git using `.gitignore`.
 
-## Learning Outcomes
+## Validation
 
-- Understanding HTTP and WebSocket communication.
-- Creating a real-time application using Socket.IO.
-- Handling client-server events.
-- Broadcasting messages to multiple connected users.
-- Managing user connections and disconnections.
-
-## Internship
-
-**Program:** SkillMe Backend Engineer Internship  
-**Project:** SkillMe Chat – Real-Time Messaging Application  
-**Week:** 1 and Week 2
+- Nicknames must contain 1-30 characters.
+- Messages must contain 1-500 characters.
+- Only allowed rooms can be joined.
+- SQL queries use parameterized statements.
 
 ## Author
 

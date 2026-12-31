@@ -43,14 +43,41 @@ main {
     padding: 20px;
 }
 
+.room-section {
+    margin-bottom: 15px;
+}
+
+.room-section label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #334155;
+}
+
+#roomSelect {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 15px;
+    background: white;
+}
+
+#currentRoom {
+    margin-top: 8px;
+    color: #2563eb;
+    font-size: 13px;
+    font-weight: bold;
+}
+
 #messages {
-    height: 400px;
+    height: 350px;
     overflow-y: auto;
     padding: 15px;
     background: #f8fafc;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
-    margin-bottom: 15px;
+    margin-bottom: 12px;
 }
 
 .message {
@@ -98,6 +125,13 @@ main {
     margin: 12px 0;
 }
 
+#errorMessage {
+    color: #dc2626;
+    font-size: 13px;
+    margin-bottom: 10px;
+    min-height: 18px;
+}
+
 form {
     display: flex;
     flex-direction: column;
@@ -114,7 +148,8 @@ textarea {
     font-family: Arial, sans-serif;
 }
 
-textarea:focus {
+textarea:focus,
+#roomSelect:focus {
     outline: none;
     border-color: #2563eb;
 }
@@ -143,7 +178,7 @@ button:hover {
     }
 
     #messages {
-        height: 350px;
+        height: 320px;
     }
 
     .message {

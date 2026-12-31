@@ -4,36 +4,62 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SkillMe Chat</title>
+    <title>SkillMe Chat - Real-Time Chat Rooms</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
     <div class="container">
+
         <header>
             <h1>SkillMe Chat</h1>
-            <p>Real-Time Messaging Application</p>
+            <p>Real-Time Messaging with Chat Rooms</p>
         </header>
 
         <main>
+
+            <!-- Chat Room Selection -->
+            <section class="room-section">
+                <label for="roomSelect">Choose a Chat Room:</label>
+
+                <select id="roomSelect">
+                    <option value="General">General</option>
+                    <option value="Study">Study</option>
+                    <option value="Random">Random</option>
+                </select>
+
+                <p id="currentRoom">Current Room: General</p>
+            </section>
+
+            <!-- Chat Messages -->
             <div id="messages">
-                <!-- Chat messages will appear here -->
+                <!-- Messages will appear here -->
             </div>
 
+            <!-- Error Messages -->
+            <div
+                id="errorMessage"
+                role="alert"
+                aria-live="polite"
+            ></div>
+
+            <!-- Message Input Form -->
             <form id="messageForm">
+
                 <textarea
                     id="text"
-                    placeholder="Type your message..."
+                    placeholder="Type your message (maximum 500 characters)..."
                     rows="2"
-                    required
                 ></textarea>
 
                 <button type="submit">Send Message</button>
+
             </form>
+
         </main>
     </div>
 
-    <!-- Socket.IO client library -->
+    <!-- Socket.IO Client -->
     <script src="/socket.io/socket.io.js"></script>
 
     <!-- Application JavaScript -->
