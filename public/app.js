@@ -1,79 +1,92 @@
 
+// Connect to Socket.IO server
+const socket = io();
+
+// Get HTML elements
 const messagesDiv = document.getElementById("messages");
 const messageForm = document.getElementById("messageForm");
-
-const nameInput = document.getElementById("name");
 const textInput = document.getElementById("text");
 
-// GET: Load all messages
-async function loadMessages() {
-    try {
-        const response = await fetch("/api/messages");
-        const messages = await response.json();
+// Ask user for nickname
+const enteredName = prompt("Enter your nickname:");
 
-        messagesDiv.replaceChildren();
+const nickname =
+    enteredName && enteredName.trim()
+        ? enteredName.trim()
+        : "Guest";
 
-        if (messages.length === 0) {
-            messagesDiv.textContent = "No messages yet. Start chatting!";
-            return;
-        }
+// Join chat
+socket.emit("join", nickname);
 
-        messages.forEach((msg) => {
-            const messageDiv = document.createElement("div");
-            messageDiv.className = "message";
+// Display a chat message
+function displayMessage(message) {
+    const messageElement = document.createElement("div");
 
-            const name = document.createElement("strong");
-            name.textContent = msg.name;
+    const isOwnMessage = message.name === nickname;
 
-            const content = document.createElement("p");
-            content.textContent = msg.text;
+    messageElement.className = isOwnMessage
+        ? "message own-message"
+        : "message other-message";
 
-            const time = document.createElement("small");
-            time.textContent = new Date(msg.time).toLocaleTimeString();
+    const nameElement = document.createElement("strong");
+    nameElement.textContent = message.name;
 
-            messageDiv.append(name, content, time);
-            messagesDiv.appendChild(messageDiv);
-        });
+    const textElement = document.createElement("p");
+    textElement.textContent = message.text;
 
-    } catch (error) {
-        messagesDiv.textContent = "Unable to load messages.";
-        console.error(error);
-    }
+    const timeElement = document.createElement("small");
+    timeElement.textContent = new Date(
+        message.time
+    ).toLocaleTimeString();
+
+    messageElement.appendChild(nameElement);
+    messageElement.appendChild(textElement);
+    messageElement.appendChild(timeElement);
+
+    messagesDiv.appendChild(messageElement);
+
+    // Automatically scroll to latest message
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
 }
 
-// POST: Send a new message
-messageForm.addEventListener("submit", async (event) => {
+// Receive previous messages
+socket.on("history", (messages) => {
+    messagesDiv.innerHTML = "";
+
+    messages.forEach((message) => {
+        displayMessage(message);
+    });
+});
+
+// Receive new chat messages
+socket.on("chat message", (message) => {
+    displayMessage(message);
+});
+
+// Receive join and leave notifications
+socket.on("system message", (notice) => {
+    const noticeElement = document.createElement("p");
+
+    noticeElement.className = "system-message";
+    noticeElement.textContent = notice;
+
+    messagesDiv.appendChild(noticeElement);
+
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+});
+
+// Send a message
+messageForm.addEventListener("submit", (event) => {
     event.preventDefault();
 
-    const name = nameInput.value.trim();
-    const text = textInput.value.trim();
+    const message = textInput.value.trim();
 
-    if (!name || !text) {
-        alert("Please enter your name and message.");
+    if (!message) {
         return;
     }
 
-    try {
-        const response = await fetch("/api/messages", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ name, text })
-        });
+    socket.emit("chat message", message);
 
-        if (!response.ok) {
-            throw new Error("Failed to send message");
-        }
-
-        textInput.value = "";
-
-        await loadMessages();
-
-    } catch (error) {
-        alert(error.message);
-    }
+    textInput.value = "";
+    textInput.focus();
 });
-
-// Load messages when page opens
-loadMessages();
