@@ -13,10 +13,10 @@ const io = new Server(server);
 app.use(express.json());
 app.use(express.static("public"));
 
-// Allowed chat rooms
 const ALLOWED_ROOMS = ["General", "Study", "Random"];
 
-// Prepare SQL statements using placeholders
+const onlineUsers = new Map();
+
 const insertMessage = db.prepare(`
     INSERT INTO messages (room, name, text, created_at)
     VALUES (?, ?, ?, ?)
@@ -30,12 +30,28 @@ const getRoomHistory = db.prepare(`
     LIMIT 50
 `);
 
+function updateRoomUsers(room) {
+    if (!room) return;
+
+    const users = [];
+
+    for (const [socketId, user] of onlineUsers) {
+        if (user.room === room) {
+            users.push({
+                id: socketId,
+                name: user.name
+            });
+        }
+    }
+
+    io.to(room).emit("room users", users);
+}
+
 console.log("Chat server is ready!");
 
 io.on("connection", (socket) => {
     console.log("User connected:", socket.id);
 
-    // Register nickname
     socket.on("join", (name) => {
         try {
             if (
@@ -43,19 +59,21 @@ io.on("connection", (socket) => {
                 !name.trim() ||
                 name.trim().length > 30
             ) {
-                socket.emit("error message", "Invalid nickname. Use 1-30 characters.");
+                socket.emit(
+                    "error message",
+                    "Invalid nickname. Use 1-30 characters."
+                );
                 return;
             }
 
             socket.data.name = name.trim();
-            console.log(`${socket.data.name} connected`);
+
         } catch (error) {
             console.error("Join error:", error);
             socket.emit("error message", "Unable to join.");
         }
     });
 
-    // Join or switch chat room
     socket.on("join room", (room) => {
         try {
             if (!ALLOWED_ROOMS.includes(room)) {
@@ -63,59 +81,63 @@ io.on("connection", (socket) => {
                 return;
             }
 
-            // Leave previous room
-            if (socket.data.room) {
-                const previousRoom = socket.data.room;
+            if (!socket.data.name) {
+                socket.emit("error message", "Please enter a nickname first.");
+                return;
+            }
+
+            const previousRoom = socket.data.room;
+
+            if (previousRoom) {
                 socket.leave(previousRoom);
 
                 socket.to(previousRoom).emit(
                     "system message",
                     `${socket.data.name} left ${previousRoom}`
                 );
+
+                // Remove old entry before refreshing old room
+                onlineUsers.delete(socket.id);
+
+                updateRoomUsers(previousRoom);
             }
 
-            // Join selected room
             socket.join(room);
             socket.data.room = room;
 
-            // Load latest 50 messages from SQLite
-            const history = getRoomHistory.all(room).reverse();
+            onlineUsers.set(socket.id, {
+                name: socket.data.name,
+                room: room
+            });
 
-            // Send history only to this user
+            const history = getRoomHistory.all(room).reverse();
             socket.emit("history", history);
 
-            // Notify users in the selected room
             socket.to(room).emit(
                 "system message",
-                `${socket.data.name || "Guest"} joined ${room}`
+                `${socket.data.name} joined ${room}`
             );
 
-            console.log(`${socket.data.name || "Guest"} joined ${room}`);
+            updateRoomUsers(room);
+
+            console.log(`${socket.data.name} joined ${room}`);
+
         } catch (error) {
             console.error("Room error:", error);
             socket.emit("error message", "Unable to join this room.");
         }
     });
 
-    // Receive chat messages
     socket.on("chat message", (text) => {
         try {
             const room = socket.data.room;
             const name = socket.data.name;
 
-            // Validate room
-            if (!ALLOWED_ROOMS.includes(room)) {
+            if (!ALLOWED_ROOMS.includes(room) || !name) {
                 socket.emit("error message", "Please join a valid room first.");
                 return;
             }
 
-            // Validate nickname
-            if (!name) {
-                socket.emit("error message", "Please enter a nickname first.");
-                return;
-            }
-
-            // Validate message text
             if (
                 typeof text !== "string" ||
                 !text.trim() ||
@@ -131,7 +153,6 @@ io.on("connection", (socket) => {
             const cleanText = text.trim();
             const createdAt = new Date().toISOString();
 
-            // Save message to SQLite
             const result = insertMessage.run(
                 room,
                 name,
@@ -147,36 +168,72 @@ io.on("connection", (socket) => {
                 created_at: createdAt
             };
 
-            // Broadcast only to users in this room
             io.to(room).emit("chat message", newMessage);
 
         } catch (error) {
             console.error("Message error:", error);
-            socket.emit("error message", "Unable to save your message. Please try again.");
+            socket.emit(
+                "error message",
+                "Unable to save your message. Please try again."
+            );
         }
     });
 
-    // Handle disconnect
+    socket.on("typing", () => {
+        try {
+            const room = socket.data.room;
+            const name = socket.data.name;
+
+            if (!ALLOWED_ROOMS.includes(room) || !name) return;
+
+            socket.to(room).emit("typing", { name });
+
+        } catch (error) {
+            console.error("Typing error:", error);
+        }
+    });
+
+    socket.on("stop typing", () => {
+        try {
+            const room = socket.data.room;
+            const name = socket.data.name;
+
+            if (!ALLOWED_ROOMS.includes(room) || !name) return;
+
+            socket.to(room).emit("stop typing", { name });
+
+        } catch (error) {
+            console.error("Stop typing error:", error);
+        }
+    });
+
     socket.on("disconnect", () => {
         try {
-            const name = socket.data.name;
-            const room = socket.data.room;
+            const user = onlineUsers.get(socket.id);
 
-            if (name && room) {
+            if (user) {
+                const { name, room } = user;
+
                 socket.to(room).emit(
                     "system message",
                     `${name} left ${room}`
                 );
+
+                socket.to(room).emit("stop typing", { name });
+
+                onlineUsers.delete(socket.id);
+
+                updateRoomUsers(room);
             }
 
             console.log("User disconnected:", socket.id);
+
         } catch (error) {
             console.error("Disconnect error:", error);
         }
     });
 });
 
-// Handle unexpected server errors
 server.on("error", (error) => {
     console.error("Server error:", error);
 });

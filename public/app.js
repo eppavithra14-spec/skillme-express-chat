@@ -1,12 +1,16 @@
+
 const socket = io();
 
-// Get HTML elements
+// HTML elements
 const messagesDiv = document.getElementById("messages");
 const messageForm = document.getElementById("messageForm");
 const textInput = document.getElementById("text");
 const roomSelect = document.getElementById("roomSelect");
 const currentRoom = document.getElementById("currentRoom");
 const errorMessage = document.getElementById("errorMessage");
+const onlineUsersDiv = document.getElementById("onlineUsers");
+const typingIndicator = document.getElementById("typingIndicator");
+const sendButton = messageForm.querySelector("button");
 
 // Ask for nickname
 const enteredName = prompt("Enter your nickname:");
@@ -17,19 +21,30 @@ const nickname =
         : "Guest";
 
 let activeRoom = "";
+let typingTimer;
+let isTyping = false;
 
 // Register nickname
 socket.emit("join", nickname);
 
-// Join or switch rooms
+// Join or switch room
 function joinRoom(room) {
     activeRoom = room;
+
     currentRoom.textContent = `Current Room: ${room}`;
 
     messagesDiv.innerHTML = "";
     errorMessage.textContent = "";
+    typingIndicator.textContent = "";
 
     socket.emit("join room", room);
+
+    if (isTyping) {
+        socket.emit("stop typing");
+        isTyping = false;
+    }
+
+    clearTimeout(typingTimer);
 }
 
 // Join default room
@@ -40,7 +55,7 @@ roomSelect.addEventListener("change", () => {
     joinRoom(roomSelect.value);
 });
 
-// Display a chat message
+// Display chat messages
 function displayMessage(message) {
     const messageElement = document.createElement("div");
 
@@ -57,6 +72,7 @@ function displayMessage(message) {
     textElement.textContent = message.text;
 
     const timeElement = document.createElement("small");
+
     timeElement.textContent = new Date(
         message.created_at
     ).toLocaleTimeString();
@@ -68,6 +84,8 @@ function displayMessage(message) {
     );
 
     messagesDiv.appendChild(messageElement);
+
+    // Auto-scroll to newest message
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
 }
 
@@ -95,7 +113,35 @@ socket.on("system message", (notice) => {
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
 });
 
-// Receive validation errors from server
+// Receive online users
+socket.on("room users", (users) => {
+    onlineUsersDiv.innerHTML = "";
+
+    users.forEach((user) => {
+        const userElement = document.createElement("div");
+
+        userElement.className = "online-user";
+        userElement.textContent = `🟢 ${user.name}`;
+
+        onlineUsersDiv.appendChild(userElement);
+    });
+});
+
+// Receive typing indicator
+socket.on("typing", (data) => {
+    if (data.name !== nickname) {
+        typingIndicator.textContent = `${data.name} is typing...`;
+    }
+});
+
+// Remove typing indicator
+socket.on("stop typing", (data) => {
+    if (typingIndicator.textContent === `${data.name} is typing...`) {
+        typingIndicator.textContent = "";
+    }
+});
+
+// Receive validation errors
 socket.on("error message", (error) => {
     errorMessage.textContent = error;
 
@@ -104,14 +150,57 @@ socket.on("error message", (error) => {
     }, 4000);
 });
 
-// Send messages - server performs validation
+// Enable or disable Send button
+function updateSendButton() {
+    sendButton.disabled = !textInput.value.trim();
+}
+
+textInput.addEventListener("input", () => {
+    updateSendButton();
+
+    if (textInput.value.trim()) {
+        if (!isTyping) {
+            isTyping = true;
+            socket.emit("typing");
+        }
+
+        clearTimeout(typingTimer);
+
+        typingTimer = setTimeout(() => {
+            socket.emit("stop typing");
+            isTyping = false;
+        }, 1500);
+    } else {
+        clearTimeout(typingTimer);
+
+        if (isTyping) {
+            socket.emit("stop typing");
+            isTyping = false;
+        }
+    }
+});
+
+// Send chat message
 messageForm.addEventListener("submit", (event) => {
     event.preventDefault();
 
     const message = textInput.value;
 
+    if (!message.trim()) return;
+
     socket.emit("chat message", message);
 
+    clearTimeout(typingTimer);
+
+    if (isTyping) {
+        socket.emit("stop typing");
+        isTyping = false;
+    }
+
     textInput.value = "";
+    updateSendButton();
     textInput.focus();
 });
+
+// Initial button state
+updateSendButton();

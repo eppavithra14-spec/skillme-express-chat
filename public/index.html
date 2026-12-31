@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SkillMe Chat - Real-Time Chat Rooms</title>
+    <title>ChatPulse - Real-Time Chat</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,57 +12,83 @@
     <div class="container">
 
         <header>
-            <h1>SkillMe Chat</h1>
-            <p>Real-Time Messaging with Chat Rooms</p>
+            <h1>ChatPulse</h1>
+            <p>Real-Time Messaging & Collaboration</p>
         </header>
 
-        <main>
+        <main class="chat-layout">
 
-            <!-- Chat Room Selection -->
-            <section class="room-section">
-                <label for="roomSelect">Choose a Chat Room:</label>
+            <!-- Chat Sidebar -->
+            <aside class="sidebar">
 
-                <select id="roomSelect">
-                    <option value="General">General</option>
-                    <option value="Study">Study</option>
-                    <option value="Random">Random</option>
-                </select>
+                <section class="room-section">
+                    <h3>Chat Rooms</h3>
 
-                <p id="currentRoom">Current Room: General</p>
+                    <label for="roomSelect">Choose a room:</label>
+
+                    <select id="roomSelect">
+                        <option value="General">General</option>
+                        <option value="Study">Study</option>
+                        <option value="Random">Random</option>
+                    </select>
+
+                    <p id="currentRoom">Current Room: General</p>
+                </section>
+
+                <section class="users-section">
+                    <h3>Online Users</h3>
+
+                    <div id="onlineUsers">
+                        <p class="empty-users">Waiting for users...</p>
+                    </div>
+                </section>
+
+            </aside>
+
+            <!-- Main Chat Area -->
+            <section class="chat-area">
+
+                <div id="messages">
+                    <!-- Chat messages appear here -->
+                </div>
+
+                <div
+                    id="typingIndicator"
+                    aria-live="polite"
+                ></div>
+
+                <div
+                    id="errorMessage"
+                    role="alert"
+                    aria-live="polite"
+                ></div>
+
+                <form id="messageForm">
+
+                    <textarea
+                        id="text"
+                        placeholder="Type your message (maximum 500 characters)..."
+                        rows="2"
+                        maxlength="500"
+                    ></textarea>
+
+                    <button type="submit" disabled>
+                        Send Message
+                    </button>
+
+                </form>
+
             </section>
 
-            <!-- Chat Messages -->
-            <div id="messages">
-                <!-- Messages will appear here -->
-            </div>
-
-            <!-- Error Messages -->
-            <div
-                id="errorMessage"
-                role="alert"
-                aria-live="polite"
-            ></div>
-
-            <!-- Message Input Form -->
-            <form id="messageForm">
-
-                <textarea
-                    id="text"
-                    placeholder="Type your message (maximum 500 characters)..."
-                    rows="2"
-                ></textarea>
-
-                <button type="submit">Send Message</button>
-
-            </form>
-
         </main>
+
+        <footer>
+            <p>Built with Node.js, Express, Socket.IO & SQLite</p>
+        </footer>
+
     </div>
 
-    <!-- Socket.IO Client -->
     <script src="/socket.io/socket.io.js"></script>
-
-    <!-- Application JavaScript -->
     <script src="app.js"></script>
 
 </body>
